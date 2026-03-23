@@ -1,0 +1,156 @@
+// Enhanced blob image downloader with multiple fallback methods
+
+async function downloadBlobImages() {
+  const zaoImages = document.querySelectorAll('img.zao-image');
+  
+  if (zaoImages.length === 0) {
+    console.log('No img.zao-image elements found');
+    return;
+  }
+  
+  console.log(`Found ${zaoImages.length} zao-image elements`);
+  
+  for (let i = 0; i < zaoImages.length; i++) {
+    const img = zaoImages[i];
+    
+    if (!img.src) {
+      console.log(`Image ${i + 1}: No src found`);
+      continue;
+    }
+    
+    console.log(`Image ${i + 1}: Attempting download from ${img.src}`);
+    
+    try {
+      // Method 1: Try using canvas to convert image
+      await downloadViaCanvas(img, i + 1);
+      console.log(`✓ Downloaded image ${i + 1} via canvas`);
+      
+    } catch (error) {
+      console.log(`✗ Canvas method failed for image ${i + 1}: ${error.message}`);
+      
+      try {
+        // Method 2: Try direct fetch
+        await downloadViaFetch(img.src, i + 1);
+        console.log(`✓ Downloaded image ${i + 1} via fetch`);
+        
+      } catch (error2) {
+        console.error(`✗ All methods failed for image ${i + 1}:`, error2.message);
+      }
+    }
+    
+    // Small delay between downloads
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  
+  console.log('Download process complete!');
+}
+
+// Method 1: Use canvas to capture the image
+function downloadViaCanvas(img, index) {
+  return new Promise((resolve, reject) => {
+    // Wait for image to load if not loaded
+    if (!img.complete) {
+      img.onload = () => processImage();
+      img.onerror = () => reject(new Error('Image failed to load'));
+    } else {
+      processImage();
+    }
+    
+    function processImage() {
+      try {
+        // Create canvas
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        
+        // Draw image to canvas
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        
+        // Convert to blob and download
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error('Failed to create blob from canvas'));
+            return;
+          }
+          
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `image-${index}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          
+          resolve();
+        }, 'image/png');
+        
+      } catch (error) {
+        reject(error);
+      }
+    }
+  });
+}
+
+// Method 2: Try direct fetch
+async function downloadViaFetch(blobUrl, index) {
+  const response = await fetch(blobUrl);
+  
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+  
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `image-${index}.jpg`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(url);
+}
+
+// Download a specific image by index
+async function downloadSpecificImage(index) {
+  const zaoImages = document.querySelectorAll('img.zao-image');
+  
+  if (index >= zaoImages.length || index < 0) {
+    console.log(`Index out of range. Found ${zaoImages.length} images (use index 0-${zaoImages.length - 1})`);
+    return;
+  }
+  
+  const img = zaoImages[index];
+  console.log(`Downloading image ${index + 1}...`);
+  
+  try {
+    await downloadViaCanvas(img, index + 1);
+    console.log('✓ Download successful!');
+  } catch (error) {
+    console.error('✗ Download failed:', error.message);
+  }
+}
+
+// Right-click method: Add download option to right-click menu
+function enableRightClickDownload() {
+  document.querySelectorAll('img.zao-image').forEach((img, index) => {
+    img.addEventListener('contextmenu', async (e) => {
+      e.preventDefault();
+      console.log(`Right-clicked image ${index + 1}, downloading...`);
+      try {
+        await downloadViaCanvas(img, index + 1);
+        console.log('✓ Download successful!');
+      } catch (error) {
+        console.error('✗ Download failed:', error.message);
+      }
+    });
+  });
+  console.log('Right-click download enabled! Right-click any zao-image to download.');
+}
+
+// Run the main function
+downloadBlobImages();
+
+// Uncomment to enable right-click downloads:
+// enableRightClickDownload();
