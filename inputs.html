@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Document</title>
+  </head>
+  <body>
+    <h2>
+      <a href="">Home Page</a>
+    </h2>
+    <h2>
+      <button onclick="document.getElementById('imageInput').click()">
+        Select images
+      </button>
+      <input
+        type="file"
+        accept="image/*"
+        multiple
+        onchange="showFile(this)"
+        value="Input Image"
+        id="imageInput"
+        style="display: none"
+      />
+      <button onclick="document.getElementById('imageInputFolder').click()">
+        Select folder
+      </button>
+      <input
+        type="file"
+        accept="image/*"
+        webkitdirectory
+        directory
+        multiple
+        onchange="showFile(this)"
+        value="Input Image"
+        id="imageInputFolder"
+        style="display: none"
+      />
+    </h2>
+
+    <div id="imagePlaceholder"></div>
+    <script src="inputs.js"></script>
+  </body>
+</html>
